@@ -8,6 +8,12 @@ SuperAgent is an advanced AI system that can split complex tasks into subtasks a
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![Node.js 16+](https://img.shields.io/badge/node-16+-green.svg)](https://nodejs.org/)
 
+## 📸 Screenshot
+
+![SuperAgent Interface](screenshot.png)
+
+*SuperAgent's modern interface featuring AI model integration, task orchestration, and real-time browser automation*
+
 ## ✨ Features
 
 - **🧠 Intelligent Task Decomposition**: Automatically breaks down complex tasks into manageable subtasks
