@@ -1,0 +1,159 @@
+# SuperAgent Docker Compose Configuration
+# This file defines the complete SuperAgent stack for easy deployment
+
+version: '3.8'
+
+services:
+  # =============================================================================
+  # MAIN SUPERAGENT SERVICE
+  # =============================================================================
+  superagent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: superagent-main
+    ports:
+      - "${SERVER_PORT:-8001}:8001"
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      - LETTA_API_KEY=${LETTA_API_KEY}
+      - ANCHOR_API_KEY=${ANCHOR_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - PLANNER_HOST=letta-agents
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      - LLM_CONCURRENCY_LIMIT=${LLM_CONCURRENCY_LIMIT:-6}
+      - AGENT_CONCURRENCY=${AGENT_CONCURRENCY:-6}
+    depends_on:
+      - letta-agents
+      - redis
+    networks:
+      - superagent-network
+    volumes:
+      - ./logs:/app/logs
+      - ./cache:/app/cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # =============================================================================
+  # LETTA AGENTS SERVICE (MEMORY MODE)
+  # =============================================================================
+  letta-agents:
+    build:
+      context: .
+      dockerfile: Dockerfile.letta
+      target: production
+    container_name: superagent-letta
+    ports:
+      - "${LETTA_PORT:-5001}:5001"
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LETTA_API_KEY=${LETTA_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    networks:
+      - superagent-network
+    volumes:
+      - ./logs:/app/logs
+      - ./agent_data:/app/agent_data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # =============================================================================
+  # REDIS (CACHING AND SESSION STORAGE)
+  # =============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: superagent-redis
+    ports:
+      - "6379:6379"
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    networks:
+      - superagent-network
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =============================================================================
+  # MONITORING (OPTIONAL)
+  # =============================================================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: superagent-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - superagent-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: superagent-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - superagent-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  superagent-network:
+    driver: bridge
+    name: superagent-network
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  redis-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local

@@ -1,0 +1,140 @@
+# SuperAgent Development Docker Compose Configuration
+# This file is optimized for development with hot-reload and debugging
+
+version: '3.8'
+
+services:
+  # =============================================================================
+  # MAIN SUPERAGENT SERVICE (DEVELOPMENT)
+  # =============================================================================
+  superagent-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: superagent-dev
+    ports:
+      - "8001:8001"
+      - "5678:5678"  # Debugging port
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - LOG_LEVEL=debug
+      - AUTO_RELOAD=true
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - ANCHOR_API_KEY=${ANCHOR_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PLANNER_HOST=letta-agents-dev
+      - MOCK_EXTERNAL_SERVICES=${MOCK_EXTERNAL_SERVICES:-false}
+    depends_on:
+      - letta-agents-dev
+      - redis-dev
+    networks:
+      - superagent-dev-network
+    volumes:
+      - .:/app
+      - /app/venv  # Exclude venv from mount
+      - ./logs:/app/logs
+      - ./cache:/app/cache
+    restart: "no"
+    command: ["uvicorn", "browser_use_server:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+
+  # =============================================================================
+  # LETTA AGENTS SERVICE (DEVELOPMENT)
+  # =============================================================================
+  letta-agents-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.letta
+      target: development
+    container_name: superagent-letta-dev
+    ports:
+      - "5001:5001"
+      - "5679:5678"  # Debugging port
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - LOG_LEVEL=debug
+      - AUTO_RELOAD=true
+      - LETTA_API_KEY=${LETTA_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    networks:
+      - superagent-dev-network
+    volumes:
+      - .:/app
+      - /app/venv  # Exclude venv from mount
+      - ./logs:/app/logs
+      - ./agent_data:/app/agent_data
+    restart: "no"
+    command: ["uvicorn", "letta_agents_server:app", "--host", "0.0.0.0", "--port", "5001", "--reload"]
+
+  # =============================================================================
+  # REDIS (DEVELOPMENT)
+  # =============================================================================
+  redis-dev:
+    image: redis:7-alpine
+    container_name: superagent-redis-dev
+    ports:
+      - "6379:6379"
+    networks:
+      - superagent-dev-network
+    restart: "no"
+
+  # =============================================================================
+  # DATABASE (DEVELOPMENT - OPTIONAL)
+  # =============================================================================
+  postgres-dev:
+    image: postgres:15-alpine
+    container_name: superagent-postgres-dev
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=superagent_dev
+      - POSTGRES_USER=dev_user
+      - POSTGRES_PASSWORD=dev_password
+    networks:
+      - superagent-dev-network
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    restart: "no"
+    profiles:
+      - database
+
+  # =============================================================================
+  # TESTING SERVICES
+  # =============================================================================
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: superagent-tests
+    environment:
+      - ENVIRONMENT=testing
+      - MOCK_EXTERNAL_SERVICES=true
+      - PYTHONPATH=/app
+    networks:
+      - superagent-dev-network
+    volumes:
+      - .:/app
+      - /app/venv
+    command: ["pytest", "tests/", "-v", "--cov=.", "--cov-report=html"]
+    profiles:
+      - testing
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  superagent-dev-network:
+    driver: bridge
+    name: superagent-dev-network
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  postgres-dev-data:
+    driver: local

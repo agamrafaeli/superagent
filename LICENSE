@@ -19,3 +19,108 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+================================================================================
+
+Third-Party Licenses
+
+This project makes use of several third-party libraries and services. Below 
+are their respective licenses and attributions:
+
+================================================================================
+
+FastAPI
+- License: MIT License
+- Copyright (c) 2018 Sebastián Ramírez
+- Source: https://github.com/tiangolo/fastapi
+
+Pydantic
+- License: MIT License  
+- Copyright (c) 2017 to present Samuel Colvin and other contributors
+- Source: https://github.com/pydantic/pydantic
+
+httpx
+- License: BSD License
+- Copyright (c) 2019, Encode OSS Ltd.
+- Source: https://github.com/encode/httpx
+
+browser-use
+- License: MIT License
+- Source: https://github.com/browser-use/browser-use
+
+Letta
+- License: Apache License 2.0
+- Source: https://github.com/letta-ai/letta
+
+python-dotenv
+- License: BSD License
+- Copyright (c) 2014, Saurabh Kumar
+- Source: https://github.com/theskumar/python-dotenv
+
+uvicorn
+- License: BSD License
+- Copyright (c) 2017-present, Encode OSS Ltd.
+- Source: https://github.com/encode/uvicorn
+
+================================================================================
+
+External Services
+
+This project integrates with several external services. Please ensure you
+comply with their respective terms of service:
+
+- OpenAI API: https://openai.com/policies/terms-of-use
+- OpenRouter API: https://openrouter.ai/terms
+- Google Gemini API: https://ai.google.dev/terms
+- Anthropic Claude API: https://console.anthropic.com/legal/terms
+- Anchor Browser API: https://anchorbrowser.io/terms
+- Letta API: https://letta.ai/terms
+
+================================================================================
+
+Data and Privacy
+
+This software may process and transmit data to third-party services for 
+functionality purposes. Users are responsible for:
+
+1. Ensuring compliance with applicable data protection laws
+2. Obtaining necessary consents for data processing
+3. Reviewing and accepting third-party service terms
+4. Implementing appropriate security measures for sensitive data
+
+The authors of this software are not responsible for data handling practices
+of integrated third-party services.
+
+================================================================================
+
+Disclaimer
+
+THE SOFTWARE AND SERVICES ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY DATA LOSS, SECURITY BREACHES,
+OR OTHER DAMAGES ARISING FROM THE USE OF THIS SOFTWARE.
+
+Users should:
+- Review all code before production use
+- Implement proper security measures
+- Monitor for security vulnerabilities
+- Keep dependencies updated
+- Follow security best practices
+
+================================================================================
+
+Contributing
+
+By contributing to this project, you agree that your contributions will be 
+licensed under the same MIT License that covers the project.
+
+================================================================================
+
+Contact
+
+For questions about licensing or to report security issues:
+- GitHub Issues: https://github.com/your-username/superagent/issues
+- Security: Please report security vulnerabilities privately
+
+================================================================================
+
+Last Updated: 2024

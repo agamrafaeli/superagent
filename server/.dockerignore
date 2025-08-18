@@ -1,0 +1,20 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+
+# Other
+.idea/
+output.gif
+app.log
+temp/
+
+# Docker
+Dockerfile.planner
+docker-compose.yml 
