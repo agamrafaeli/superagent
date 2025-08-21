@@ -32,7 +32,8 @@ llm_semaphore = asyncio.Semaphore(Config.LLM_CONCURRENCY_LIMIT)
 
 
 def random_model() -> str:
-    selected_model = random.choice(list(MODEL_CONFIGS.keys()))
+    models = [m for m in MODEL_CONFIGS.keys() if m != "local"]
+    selected_model = random.choice(models)
     print(f"🎲 Randomly selected model: {selected_model}")
     return selected_model
 
@@ -63,6 +64,7 @@ class StartTaskRequest(BaseModel):
     use_memory: bool
     sessions: list[dict]
     device_type: Literal["desktop", "mobile"]
+    model: Optional[str] = None
 
 
 async def get_multiple_cached_agents(
@@ -115,10 +117,15 @@ async def cache_letta_agent(agent_id: str, device_type: str, subtask: str, model
 
 
 async def split_task_into_subtasks(task: str) -> list[str]:
-    client = AsyncOpenAI(
-        base_url="https://openrouter.ai/api/v1",
-        api_key=Config.OPENROUTER_API_KEY,
-    )
+    if Config.USE_LOCAL_LLM and Config.LOCAL_LLM_URL:
+        client = AsyncOpenAI(base_url=Config.LOCAL_LLM_URL)
+        model = Config.LOCAL_LLM_MODEL
+    else:
+        client = AsyncOpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=Config.OPENROUTER_API_KEY,
+        )
+        model = Config.OPENROUTER_MODEL
 
     system_prompt = """
     You are a task decomposition expert. Your job is to break down complex tasks 
@@ -150,7 +157,7 @@ async def split_task_into_subtasks(task: str) -> list[str]:
     user_content = f"Break down this task into subtasks: {task}"
 
     completion = await client.chat.completions.create(
-        model=Config.OPENROUTER_MODEL,
+        model=model,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content}
@@ -169,10 +176,15 @@ async def split_task_into_subtasks(task: str) -> list[str]:
 
 
 async def combine_agent_results(original_task: str, agent_results: list[str]) -> str:
-    client = AsyncOpenAI(
-        base_url="https://openrouter.ai/api/v1",
-        api_key=Config.OPENROUTER_API_KEY,
-    )
+    if Config.USE_LOCAL_LLM and Config.LOCAL_LLM_URL:
+        client = AsyncOpenAI(base_url=Config.LOCAL_LLM_URL)
+        model = Config.LOCAL_LLM_MODEL
+    else:
+        client = AsyncOpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=Config.OPENROUTER_API_KEY,
+        )
+        model = Config.OPENROUTER_MODEL
 
     system_prompt = """
     You are a result synthesis expert. Your job is to combine multiple agent 
@@ -198,7 +210,7 @@ async def combine_agent_results(original_task: str, agent_results: list[str]) ->
     )
 
     completion = await client.chat.completions.create(
-        model=Config.OPENROUTER_MODEL,
+        model=model,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content}
@@ -294,6 +306,8 @@ async def execute_subtask_with_letta(agent_id: str, subtask: str, model: str, se
     model_browser_use = MODEL_CONFIGS[model]["browser_use_model"]
     if model_provider == "openai":
         llm = ChatOpenAI(base_url=f"http://{PLANNER_HOST}:5001/{agent_id}", model=model_browser_use)
+    elif model_provider == "local":
+        llm = ChatOpenAI(base_url=Config.LOCAL_LLM_URL, model=model_browser_use)
     else:
         raise ValueError(f"Unknown provider for model {model}")
 
@@ -324,6 +338,8 @@ async def execute_subtask(subtask: str, model: str, session_id: str) -> str:
     model_browser_use = MODEL_CONFIGS[model]["browser_use_model"]
     if model_provider == "openai":
         llm = ChatOpenAI(model=model_browser_use)
+    elif model_provider == "local":
+        llm = ChatOpenAI(model=model_browser_use, base_url=Config.LOCAL_LLM_URL)
     elif model_provider == "google":
         llm = ChatGoogle(model=model_browser_use, api_key=Config.GOOGLE_API_KEY)
     elif model_provider == "anthropic_aws_bedrock":
@@ -353,16 +369,16 @@ async def _execute_single_letta_task(subtask: str, session_id: str, model: str, 
         Anchorbrowser(api_key=Config.ANCHOR_API_KEY).sessions.delete(session_id)
 
 
-async def _execute_single_task(subtask: str, session_id: str) -> str:
-    model = random_model()
+async def _execute_single_task(subtask: str, session_id: str, model: Optional[str]) -> str:
+    model_name = model or random_model()
     try:
-        return await _run_with_agent_slot(execute_subtask(subtask, model, session_id))
+        return await _run_with_agent_slot(execute_subtask(subtask, model_name, session_id))
     finally:
         Anchorbrowser(api_key=Config.ANCHOR_API_KEY).sessions.delete(session_id)
 
 
-async def execute_tasks_with_letta_agents(subtasks: list[str], session_ids: list[str], device_type: str) -> list[str]:
-    model = "gpt"
+async def execute_tasks_with_letta_agents(subtasks: list[str], session_ids: list[str], device_type: str, model_name: Optional[str]) -> list[str]:
+    model = model_name or "gpt"
     letta_model = MODEL_CONFIGS[model]["letta_model"]
     embedding = MODEL_CONFIGS[model]["embedding"]
 
@@ -411,15 +427,15 @@ async def execute_tasks_with_letta_agents(subtasks: list[str], session_ids: list
     return await asyncio.gather(*tasks)
 
 
-async def execute_tasks(subtasks: list[str], session_ids: list[str]) -> list[str]:
-    tasks = [_execute_single_task(st, sid) for st, sid in zip(subtasks, session_ids)]
+async def execute_tasks(subtasks: list[str], session_ids: list[str], model: Optional[str]) -> list[str]:
+    tasks = [_execute_single_task(st, sid, model) for st, sid in zip(subtasks, session_ids)]
     return await asyncio.gather(*tasks)
 
 
-async def run_subtasks(subtasks: list[str], use_memory: bool, session_ids: list[str], device_type: str) -> list[str]:
+async def run_subtasks(subtasks: list[str], use_memory: bool, session_ids: list[str], device_type: str, model: Optional[str]) -> list[str]:
     if use_memory:
-        return await execute_tasks_with_letta_agents(subtasks, session_ids, device_type)
-    return await execute_tasks(subtasks, session_ids)
+        return await execute_tasks_with_letta_agents(subtasks, session_ids, device_type, model)
+    return await execute_tasks(subtasks, session_ids, model)
 
 
 @app.post("/start-browser")
@@ -454,6 +470,7 @@ async def start_task(request: StartTaskRequest):
         use_memory=request.use_memory,
         session_ids=session_ids,
         device_type=request.device_type,
+        model=request.model,
     )
     final_answer = await combine_agent_results(request.task, results)
     return {"final_answer": final_answer}

@@ -421,6 +421,7 @@ const ErrorModal: React.FC<ErrorModalProps> = ({ isOpen, onClose, error }) => {
               >
                 <X className="w-5 h-5 text-gray-400 hover:text-white" />
               </button>
+
             </div>
             
             {/* Content */}
@@ -579,6 +580,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
   const [isRecording, setIsRecording] = React.useState(false);
   const [useMemory, setUseMemory] = React.useState(true);
   const [deviceType, setDeviceType] = React.useState<'mobile' | 'desktop'>('desktop');
+  const [useLocalModel, setUseLocalModel] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [response, setResponse] = React.useState<string>("");
@@ -975,6 +977,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
       setUseMemory(value);
     } else if (param === 'device_type') {
       setDeviceType(value);
+    } else if (param === 'model') {
+      setUseLocalModel(value);
     }
   };
 
@@ -1048,6 +1052,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               use_memory: useMemory,
               sessions: sessionsData,
               device_type: deviceType,
+              model: useLocalModel ? 'local' : undefined,
             }),
           });
           
@@ -1251,8 +1256,45 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
                       deviceType === 'mobile' ? "text-[#F97316]" : "text-[#3B82F6]"
                     )}
                   >
-                    {deviceType === 'mobile' ? 'Mobile' : 'Desktop'}
+                  {deviceType === 'mobile' ? 'Mobile' : 'Desktop'}
                   </motion.span>
+                </AnimatePresence>
+              </button>
+
+              <CustomDivider />
+
+              {/* local model parameter */}
+              <button
+                type="button"
+                onClick={() => handleParameterChange('model', !useLocalModel)}
+                className={cn(
+                  "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
+                  useLocalModel
+                    ? "bg-[#A855F7]/15 border-[#A855F7] text-[#A855F7]"
+                    : "bg-transparent border-transparent text-[#9CA3AF] hover:text-[#D1D5DB]",
+                )}
+              >
+                <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                  <motion.div
+                    animate={{ rotate: 0, scale: useLocalModel ? 1.1 : 1 }}
+                    whileHover={{ rotate: 15, scale: 1.1, transition: { type: "spring", stiffness: 300, damping: 10 } }}
+                    transition={{ type: "spring", stiffness: 260, damping: 25 }}
+                  >
+                    <Zap className={cn("w-4 h-4", useLocalModel ? "text-[#A855F7]" : "text-inherit")} />
+                  </motion.div>
+                </div>
+                <AnimatePresence>
+                  {useLocalModel && (
+                    <motion.span
+                      initial={{ width: 0, opacity: 0 }}
+                      animate={{ width: "auto", opacity: 1 }}
+                      exit={{ width: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="text-xs overflow-hidden whitespace-nowrap text-[#A855F7] flex-shrink-0"
+                    >
+                      Local
+                    </motion.span>
+                  )}
                 </AnimatePresence>
               </button>
             </div>
