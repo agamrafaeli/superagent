@@ -40,6 +40,11 @@ A powerful multi-agent system that combines browser automation with intelligent 
    # Edit .env with your API keys and configuration
    ```
 
+   Optional variables for using a locally hosted OpenAI‑compatible model:
+   - `LOCAL_LLM_URL` – base URL of the local model server (e.g., `http://localhost:11434/v1` for Ollama)
+   - `LOCAL_LLM_MODEL` – model name exposed by the server
+   - `USE_LOCAL_LLM` – set to `true` to run task planning and synthesis through the local model
+
 4. **Run the application**
    ```bash
    # Start the main server

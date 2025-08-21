@@ -13,6 +13,10 @@ class Config:
     AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
     AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
 
+    LOCAL_LLM_URL = os.getenv("LOCAL_LLM_URL")
+    LOCAL_LLM_MODEL = os.getenv("LOCAL_LLM_MODEL", "llama3")
+    USE_LOCAL_LLM = os.getenv("USE_LOCAL_LLM", "false").lower() in ("1", "true", "yes")
+
     ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")
     
     LLM_CONCURRENCY_LIMIT = int(os.getenv("LLM_CONCURRENCY_LIMIT", "6"))
@@ -51,3 +55,11 @@ MODEL_CONFIGS = {
         "embedding": "openai/text-embedding-3-small",
     },
 }
+
+if Config.LOCAL_LLM_URL:
+    MODEL_CONFIGS["local"] = {
+        "provider": "local",
+        "letta_model": Config.LOCAL_LLM_MODEL,
+        "browser_use_model": Config.LOCAL_LLM_MODEL,
+        "embedding": "openai/text-embedding-3-small",
+    }
